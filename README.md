@@ -129,6 +129,16 @@ Docker support is optional in KAN-15, but no Docker workflow files are present i
 - `PATCH /todos/{id}` - Partially update a todo
 - `DELETE /todos/{id}` - Delete a todo
 
+## Todo labels
+
+Each todo has a `labels` field: a list of strings used to tag or categorize the task (for example `["work", "urgent"]`). It defaults to an empty list and is accepted by `POST /todos`, `PUT /todos/{id}`, and `PATCH /todos/{id}`, and returned in every todo response.
+
+Schema migrations are managed with Alembic. After upgrading an existing database to add the `labels` column, run:
+
+```bash
+alembic upgrade head
+```
+
 ## Testing
 
 ```bash

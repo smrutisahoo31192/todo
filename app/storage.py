@@ -3,13 +3,20 @@ from sqlalchemy.orm import Session
 from app.models import Todo
 
 
+def _to_dict(todo: Todo) -> dict:
+    """Convert a Todo instance to a response dictionary."""
+    return {
+        "id": todo.id,
+        "title": todo.title,
+        "completed": todo.completed,
+        "labels": todo.labels,
+    }
+
+
 def get_all(session: Session) -> list[dict]:
     """Get all todos."""
     todos = session.query(Todo).all()
-    return [
-        {"id": todo.id, "title": todo.title, "completed": todo.completed}
-        for todo in todos
-    ]
+    return [_to_dict(todo) for todo in todos]
 
 
 def get_by_id(session: Session, todo_id: int) -> dict | None:
@@ -17,28 +24,36 @@ def get_by_id(session: Session, todo_id: int) -> dict | None:
     todo = session.query(Todo).filter_by(id=todo_id).first()
     if todo is None:
         return None
-    return {"id": todo.id, "title": todo.title, "completed": todo.completed}
+    return _to_dict(todo)
 
 
-def create(session: Session, title: str) -> dict:
+def create(session: Session, title: str, labels: list[str] | None = None) -> dict:
     """Create a new todo."""
-    todo = Todo(title=title, completed=False)
+    todo = Todo(title=title, completed=False, labels=labels or [])
     session.add(todo)
     session.commit()
     session.refresh(todo)
-    return {"id": todo.id, "title": todo.title, "completed": todo.completed}
+    return _to_dict(todo)
 
 
-def update(session: Session, todo_id: int, title: str, completed: bool) -> dict | None:
+def update(
+    session: Session,
+    todo_id: int,
+    title: str,
+    completed: bool,
+    labels: list[str] | None = None,
+) -> dict | None:
     """Update a todo (full update)."""
     todo = session.query(Todo).filter_by(id=todo_id).first()
     if todo is None:
         return None
     todo.title = title
     todo.completed = completed
+    if labels is not None:
+        todo.labels = labels
     session.commit()
     session.refresh(todo)
-    return {"id": todo.id, "title": todo.title, "completed": todo.completed}
+    return _to_dict(todo)
 
 
 def patch(session: Session, todo_id: int, **fields) -> dict | None:
@@ -51,7 +66,7 @@ def patch(session: Session, todo_id: int, **fields) -> dict | None:
             setattr(todo, key, value)
     session.commit()
     session.refresh(todo)
-    return {"id": todo.id, "title": todo.title, "completed": todo.completed}
+    return _to_dict(todo)
 
 
 def delete(session: Session, todo_id: int) -> bool:
