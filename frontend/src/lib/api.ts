@@ -59,6 +59,13 @@ export interface HealthResponse {
   status: string;
 }
 
+export interface Todo {
+  id: number;
+  title: string;
+  completed: boolean;
+  color_code: string;
+}
+
 export const healthApi = {
   check: (signal?: AbortSignal): Promise<HealthResponse> =>
     apiRequest<HealthResponse>('/health', { signal }),

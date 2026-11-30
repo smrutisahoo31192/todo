@@ -1,6 +1,8 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from app import storage
+from app.colors import DEFAULT_COLOR_CODE
 from app.main import app
 from .conftest import TestingSessionLocal
 
@@ -43,6 +45,7 @@ def test_create_todo_valid():
     body = r.json()
     assert body["title"] == "Buy milk"
     assert body["completed"] is False
+    assert body["color_code"] == DEFAULT_COLOR_CODE
     assert isinstance(body["id"], int)
 
 
@@ -77,6 +80,7 @@ def test_get_todo_existing():
     assert body["id"] == created["id"]
     assert body["title"] == "Read book"
     assert body["completed"] is False
+    assert body["color_code"] == DEFAULT_COLOR_CODE
 
 
 def test_get_todo_missing():
@@ -194,3 +198,91 @@ def test_delete_todo_existing():
 def test_delete_todo_missing():
     r = client.delete("/todos/9999")
     assert r.status_code == 404
+
+
+def test_create_todo_with_color_code():
+    r = client.post(
+        "/todos", json={"title": "Buy milk", "color_code": "  #FF0066  "}
+    )
+    assert r.status_code == 201
+    assert r.json()["color_code"] == "#FF0066"
+
+
+def test_create_todo_with_short_hex_color_code():
+    r = client.post("/todos", json={"title": "Buy milk", "color_code": "#0a5"})
+    assert r.status_code == 201
+    assert r.json()["color_code"] == "#0a5"
+
+
+@pytest.mark.parametrize(
+    "color_code",
+    ["red", "#12345", "123456", "#gggggg", "#1234567", None, 123456],
+)
+def test_create_todo_rejects_invalid_color_code(color_code):
+    r = client.post("/todos", json={"title": "Buy milk", "color_code": color_code})
+    assert r.status_code == 422
+
+
+def test_patch_todo_color_code_only():
+    session = TestingSessionLocal()
+    created = storage.create(session, "Initial", "#ff0066")
+    session.close()
+
+    r = client.patch(f"/todos/{created['id']}", json={"color_code": "#00ff00"})
+
+    assert r.status_code == 200
+    body = r.json()
+    assert body["color_code"] == "#00ff00"
+    assert body["title"] == "Initial"
+    assert body["completed"] is False
+
+
+def test_patch_todo_rejects_invalid_color_code():
+    session = TestingSessionLocal()
+    created = storage.create(session, "Initial")
+    session.close()
+
+    r = client.patch(f"/todos/{created['id']}", json={"color_code": "not-a-color"})
+
+    assert r.status_code == 422
+    stored = client.get(f"/todos/{created['id']}").json()
+    assert stored["color_code"] == DEFAULT_COLOR_CODE
+
+
+def test_put_todo_with_color_code():
+    session = TestingSessionLocal()
+    created = storage.create(session, "Old title")
+    session.close()
+
+    r = client.put(
+        f"/todos/{created['id']}",
+        json={"title": "New title", "completed": True, "color_code": "#123abc"},
+    )
+
+    assert r.status_code == 200
+    assert r.json()["color_code"] == "#123abc"
+
+
+def test_put_todo_without_color_code_keeps_existing_color():
+    session = TestingSessionLocal()
+    created = storage.create(session, "Old title", "#ff0066")
+    session.close()
+
+    r = client.put(
+        f"/todos/{created['id']}", json={"title": "New title", "completed": True}
+    )
+
+    assert r.status_code == 200
+    assert r.json()["color_code"] == "#ff0066"
+
+
+def test_list_todos_includes_color_codes():
+    session = TestingSessionLocal()
+    storage.create(session, "Task A", "#111111")
+    storage.create(session, "Task B", "#222222")
+    session.close()
+
+    r = client.get("/todos")
+
+    assert r.status_code == 200
+    assert [todo["color_code"] for todo in r.json()] == ["#111111", "#222222"]
