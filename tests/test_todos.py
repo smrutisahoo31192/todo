@@ -43,7 +43,15 @@ def test_create_todo_valid():
     body = r.json()
     assert body["title"] == "Buy milk"
     assert body["completed"] is False
+    assert body["labels"] == []
     assert isinstance(body["id"], int)
+
+
+def test_create_todo_with_labels():
+    r = client.post("/todos", json={"title": "Ship release", "labels": ["work", "urgent"]})
+    assert r.status_code == 201
+    body = r.json()
+    assert body["labels"] == ["work", "urgent"]
 
 
 def test_create_todo_missing_title():
@@ -77,6 +85,7 @@ def test_get_todo_existing():
     assert body["id"] == created["id"]
     assert body["title"] == "Read book"
     assert body["completed"] is False
+    assert body["labels"] == []
 
 
 def test_get_todo_missing():
@@ -94,11 +103,15 @@ def test_put_todo_valid():
     created = storage.create(session, "Old title")
     session.close()
     
-    r = client.put(f"/todos/{created['id']}", json={"title": "New title", "completed": True})
+    r = client.put(
+        f"/todos/{created['id']}",
+        json={"title": "New title", "completed": True, "labels": ["updated"]},
+    )
     assert r.status_code == 200
     body = r.json()
     assert body["title"] == "New title"
     assert body["completed"] is True
+    assert body["labels"] == ["updated"]
 
 
 def test_put_todo_missing():
@@ -160,6 +173,19 @@ def test_patch_todo_completed_only():
     body = r.json()
     assert body["completed"] is True
     assert body["title"] == "Task"  # unchanged
+
+
+def test_patch_todo_labels_only():
+    session = TestingSessionLocal()
+    created = storage.create(session, "Task", ["work"])
+    session.close()
+
+    r = client.patch(f"/todos/{created['id']}", json={"labels": ["work", "urgent"]})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["labels"] == ["work", "urgent"]
+    assert body["title"] == "Task"
+    assert body["completed"] is False
 
 
 def test_patch_todo_missing():

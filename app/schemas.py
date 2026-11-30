@@ -1,8 +1,9 @@
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 
 class TodoCreate(BaseModel):
     title: str
+    labels: list[str] = Field(default_factory=list)
 
     @field_validator("title")
     @classmethod
@@ -15,6 +16,7 @@ class TodoCreate(BaseModel):
 class TodoUpdate(BaseModel):
     title: str
     completed: bool
+    labels: list[str] = Field(default_factory=list)
 
     @field_validator("title")
     @classmethod
@@ -27,6 +29,7 @@ class TodoUpdate(BaseModel):
 class TodoPatch(BaseModel):
     title: str | None = None
     completed: bool | None = None
+    labels: list[str] | None = None
 
     @field_validator("title")
     @classmethod
@@ -40,3 +43,4 @@ class TodoResponse(BaseModel):
     id: int
     title: str
     completed: bool
+    labels: list[str]
