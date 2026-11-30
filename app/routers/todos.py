@@ -15,7 +15,7 @@ def list_todos(session: Session = Depends(get_session)) -> list[dict]:
 
 @router.post("", response_model=TodoResponse, status_code=201)
 def create_todo(body: TodoCreate, session: Session = Depends(get_session)) -> dict:
-    return storage.create(session, body.title)
+    return storage.create(session, body.title, body.color_code)
 
 
 @router.get("/{todo_id}", response_model=TodoResponse)
@@ -30,7 +30,7 @@ def get_todo(todo_id: int, session: Session = Depends(get_session)) -> dict:
 def update_todo(
     todo_id: int, body: TodoUpdate, session: Session = Depends(get_session)
 ) -> dict:
-    todo = storage.update(session, todo_id, body.title, body.completed)
+    todo = storage.update(session, todo_id, body.title, body.completed, body.color_code)
     if todo is None:
         raise HTTPException(status_code=404, detail="Todo not found")
     return todo

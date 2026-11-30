@@ -63,6 +63,14 @@ uvicorn app.main:app --reload
 
 The backend will be available at `http://localhost:8000`.
 
+### Migrate an existing database
+
+New installations create the current schema automatically at startup. Existing databases created before color codes were added need the Alembic migration:
+
+```bash
+alembic upgrade head
+```
+
 ### Interactive API documentation
 
 FastAPI serves the interactive API docs at:
@@ -128,6 +136,14 @@ Docker support is optional in KAN-15, but no Docker workflow files are present i
 - `PUT /todos/{id}` - Update a todo (full replacement)
 - `PATCH /todos/{id}` - Partially update a todo
 - `DELETE /todos/{id}` - Delete a todo
+
+### Todo color codes
+
+Every todo has a `color_code` field. It defaults to `#3b82f6` when a todo is created without one and accepts 3- or 6-digit hex codes (for example `#fff` or `#ff0066`); surrounding whitespace is trimmed and invalid values return `422`.
+
+- Create with a color: `POST /todos` with `{"title": "Buy milk", "color_code": "#ff0066"}`
+- Change only the color: `PATCH /todos/{id}` with `{"color_code": "#00ff00"}`
+- `PUT /todos/{id}` also accepts `color_code`; when omitted, the existing color is preserved.
 
 ## Testing
 
